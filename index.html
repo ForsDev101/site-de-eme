@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Canlı Konum · Ultra Detay (Mahalle/Semt/Cadde/Şehir)</title>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Font Awesome 6 (profesyonel ikonlar) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* SÜPER TEMİZ, KURUMSAL, DETAYCI TASARIM */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #0d2e38 0%, #12373f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 18px;
+        }
+        .canli-konum-terminals {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255,255,255,0.98);
+            border-radius: 40px;
+            box-shadow: 0 30px 60px -10px rgba(0,0,0,0.4);
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(2px);
+        }
+        .header-ultra {
+            background: linear-gradient(145deg, #0b1c22, #132a32);
+            padding: 18px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #2f656f;
+        }
+        .baslik-dev {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .baslik-dev i {
+            font-size: 32px;
+            color: #a1e6f0;
+            text-shadow: 0 0 8px #009fb0;
+        }
+        .baslik-dev h1 {
+            font-weight: 700;
+            font-size: 1.9rem;
+            background: linear-gradient(135deg, #f1ffff, #bbe4ed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+        .live-badge-xl {
+            background: #c22b2b;
+            padding: 10px 24px;
+            border-radius: 60px;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 0 25px rgba(255, 80, 80, 0.6);
+            border: 1px solid #ffc6c6;
+        }
+        .live-badge-xl i {
+            font-size: 14px;
+            animation: pulse 1.6s infinite;
+            color: white;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; text-shadow: 0 0 2px white; }
+            50% { opacity: 0.5; text-shadow: 0 0 10px red; }
+            100% { opacity: 1; text-shadow: 0 0 2px white; }
+        }
+
+        /* HARİTA ALANI */
+        .harita-dev-container {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            background: #bedae3;
+            border-bottom: 2px solid #227a8a;
+        }
+        #harita {
+            height: 100%;
+            width: 100%;
+            z-index: 8;
+        }
+
+        /* ADRES DETAY PANELİ — MAHALLE, SEMT, CADDE, ŞEHİR, ÜLKE, POSTA KODU... */
+        .adres-detay-paneli {
+            background: #f3faff;
+            padding: 20px 30px;
+            border-bottom: 1px solid #bed7e0;
+        }
+        .adres-ust-bilgi {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .adres-ust-bilgi i {
+            font-size: 24px;
+            color: #006680;
+            background: rgba(0,160,200,0.1);
+            padding: 10px;
+            border-radius: 16px;
+        }
+        .adres-ust-bilgi span {
+            font-weight: 800;
+            color: #003d4d;
+            font-size: 1.2rem;
+            border-left: 5px solid #0099b0;
+            padding-left: 16px;
+        }
+        .adres-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            background: white;
+            padding: 22px 24px;
+            border-radius: 28px;
+            box-shadow: inset 0 2px 10px rgba(0,60,80,0.02), 0 6px 16px rgba(0,80,100,0.06);
+            border: 1px solid #cde5ec;
+        }
+        .adres-item {
+            display: flex;
+            flex-direction: column;
+            background: #f6fbfd;
+            padding: 12px 18px;
+            border-radius: 20px;
+            border-left: 6px solid #0097b2;
+            transition: 0.2s;
+        }
+        .adres-item:hover {
+            background: #e3f2f5;
+            border-left-color: #024c5c;
+        }
+        .adres-item .adres-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            color: #2f6f7a;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .adres-item .adres-label i {
+            font-size: 12px;
+            color: #00677a;
+        }
+        .adres-item .adres-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #002933;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .adres-value small {
+            font-weight: 400;
+            color: #3c6973;
+            font-size: 0.8rem;
+        }
+
+        /* KOORDİNAT + ZAMAN + DOĞRULUK BAR */
+        .koordinat-zaman-panel {
+            display: flex;
+            flex-wrap: wrap;
+            background: white;
+            padding: 18px 28px;
+            gap: 20px;
+            align-items: stretch;
+            border-bottom: 1px solid #cce3e9;
+        }
+        .gps-kesin {
+            flex: 2;
+            min-width: 280px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 24px;
+        }
+        .enlem-boylam-kutu {
+            display: flex;
+            gap: 16px;
+            background: #ecf6f9;
+            padding: 10px 20px;
+            border-radius: 48px;
+        }
+        .enlem-boylam-kutu div {
+            display: flex;
+            flex-direction: column;
+        }
+        .enlem-boylam-kutu .label {
+            font-size: 0.7rem;
+            color: #1f5c66;
+        }
+        .enlem-boylam-kutu .value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #003946;
+            font-family: monospace;
+        }
+        .dogruluk-rozet {
+            background: #005f6b;
+            color: white;
+            padding: 8px 22px;
+            border-radius: 50px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+        }
+        .sensor-time {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 28px;
+        }
+        .zaman-etiket {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #dbe9ee;
+            padding: 6px 24px;
+            border-radius: 40px;
+            color: #004854;
+            font-weight: 600;
+        }
+        .zaman-etiket i {
+            font-size: 20px;
+        }
+
+        .footer-legal {
+            background: #ebf3f5;
+            padding: 14px 30px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #1e626b;
+            align-items: center;
+        }
+        .footer-legal i {
+            margin-right: 6px;
+            color: #008299;
+        }
+        .aciklama {
+            color: #0c4a54;
+            font-weight: 600;
+        }
+
+        /* küçük düzeltme */
+        .leaflet-popup-content {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .adres-value span.tanim {
+            font-size: 0.75rem;
+            color: #3f767e;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="canli-konum-terminals">
+    <!-- EN ÜST: CANLI BAŞLIK -->
+    <div class="header-ultra">
+        <div class="baslik-dev">
+            <i class="fas fa-map-location-dot"></i>
+            <h1>ULTRA KONUM · İHA</h1>
+        </div>
+        <div class="live-badge-xl">
+            <i class="fas fa-circle"></i> CANLI · GERÇEK ZAMANLI
+        </div>
+    </div>
+
+    <!-- HARİTA GÖVDESİ -->
+    <div class="harita-dev-container">
+        <div id="harita"></div>
+    </div>
+
+    <!-- MAHALLE, SEMT, CADDE, ŞEHİR, İLÇE, POSTA KODU, ÜLKE — HERŞEY DETAYLI -->
+    <div class="adres-detay-paneli" id="adresDetayPaneli">
+        <div class="adres-ust-bilgi">
+            <i class="fas fa-address-card"></i>
+            <span>🏡 MAHALLE · SEMT · CADDE · ŞEHİR · TAM ADRES</span>
+        </div>
+        <!-- Dinamik adres grid'i burada javascript tarafından doldurulacak -->
+        <div class="adres-grid" id="adresGrid">
+            <!-- ÖN YÜKLEME: varsayılan değerler, canlı gelince güncellenir -->
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-flag"></i> ÜLKE</span><span class="adres-value" id="ulkeDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-city"></i> ŞEHİR / İL</span><span class="adres-value" id="ilDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-map-pin"></i> İLÇE / SEMT</span><span class="adres-value" id="ilceSemtDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-location-dot"></i> MAHALLE</span><span class="adres-value" id="mahalleDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-road"></i> CADDE / SOKAK</span><span class="adres-value" id="caddeSokakDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-hashtag"></i> BİNA / NO</span><span class="adres-value" id="binaNoDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-mail-bulk"></i> POSTA KODU</span><span class="adres-value" id="postaKoduDegeri">—</span></div>
+            <div class="adres-item"><span class="adres-label"><i class="fas fa-globe"></i> KOORDİNAT</span><span class="adres-value" id="koordinatOzet">—</span></div>
+        </div>
+    </div>
+
+    <!-- KOORDİNAT VE DOĞRULUK + ZAMAN -->
+    <div class="koordinat-zaman-panel">
+        <div class="gps-kesin">
+            <div class="enlem-boylam-kutu">
+                <div>
+                    <span class="label"><i class="fas fa-arrow-up"></i> ENLEM</span>
+                    <span class="value" id="enlemDegeri">--.------</span>
+                </div>
+                <div>
+                    <span class="label"><i class="fas fa-arrow-right"></i> BOYLAM</span>
+                    <span class="value" id="boylamDegeri">--.------</span>
+                </div>
+            </div>
+            <div class="dogruluk-rozet" id="dogrulukRozeti">
+                <i class="fas fa-bullseye"></i> <span id="dogrulukYazi">Doğruluk bekleniyor...</span>
+            </div>
+        </div>
+        <div class="sensor-time">
+            <div class="zaman-etiket">
+                <i class="fas fa-stopwatch"></i>
+                <span id="saatDegeri">--:--:--</span>
+            </div>
+            <div class="zaman-etiket">
+                <i class="fas fa-satellite"></i> GPS
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER / HASSASİYET BİLGİSİ -->
+    <div class="footer-legal">
+        <span><i class="fas fa-shield-halded"></i> ± santimetre · ultra hassas takip</span>
+        <span class="aciklama"><i class="fas fa-microchip"></i> WGS84 · RTK düzeltmesiz</span>
+    </div>
+</div>
+
+<script>
+    (function() {
+        "use strict";
+
+        // --- HARİTA KURULUMU (Leaflet) ---
+        let map, marker, accuracyCircle, watchId;
+        let firstFix = true;
+
+        function initMap() {
+            map = L.map('harita').setView([39.9334, 32.8597], 6); // Ankara merkez sembolik
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> · Canlı Adres',
+                maxZoom: 20,
+                detectRetina: true
+            }).addTo(map);
+
+            // Özel marker (gösterişli)
+            const customIcon = L.divIcon({
+                html: `<div style="background: #005f8c; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 0 0 8px rgba(0,150,200,0.2), 0 8px 25px rgba(0,0,0,0.3); border: 3px solid white;">
+                        <i class="fas fa-location-dot" style="font-size: 30px; color: white; filter: drop-shadow(0 0 5px #00000030);"></i>
+                       </div>`,
+                className: 'dev-marker',
+                iconSize: [52, 52],
+                iconAnchor: [26, 48],
+                popupAnchor: [0, -48]
+            });
+
+            marker = L.marker([39.9334, 32.8597], { icon: customIcon }).addTo(map);
+            marker.bindPopup("<b style='font-size:1.1rem;'>🔴 CANLI KONUM</b><br>Tam adres çözülüyor...").openPopup();
+
+            accuracyCircle = L.circle([39.9334, 32.8597], {
+                color: '#007796',
+                weight: 2.5,
+                opacity: 0.6,
+                fillColor: '#009dbf',
+                fillOpacity: 0.08,
+                radius: 800
+            }).addTo(map);
+        }
+
+        // --- ADRES DETAYLARINI GÜNCELLE (Nominatim reverse) ---
+        async function updateAddressDetails(lat, lng) {
+            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=20&addressdetails=1`;
+            try {
+                const response = await fetch(url, {
+                    headers: { 'User-Agent': 'CanliKonum-UltraDetay/2.0 (professional-tracker)' }
+                });
+                if (!response.ok) throw new Error('Adres servisi hatası');
+                const data = await response.json();
+                const address = data.address || {};
+                
+                // ÜLKE
+                document.getElementById('ulkeDegeri').innerHTML = address.country || '—';
+                // ŞEHİR / İL
+                const il = address.city || address.town || address.province || address.state || '—';
+                document.getElementById('ilDegeri').innerHTML = il;
+                // İLÇE / SEMT
+                const ilce = address.county || address.suburb || address.city_district || address.district || '—';
+                document.getElementById('ilceSemtDegeri').innerHTML = ilce;
+                // MAHALLE
+                const mahalle = address.neighbourhood || address.suburb || address.village || address.hamlet || address.locality || address.municipality || '—';
+                document.getElementById('mahalleDegeri').innerHTML = mahalle;
+                // CADDE / SOKAK
+                const cadde = address.road || address.street || address.pedestrian || address.footway || '—';
+                document.getElementById('caddeSokakDegeri').innerHTML = cadde;
+                // BİNA NO
+                let bina = address.house_number || address.building_number || address.premises || '—';
+                // bazen ek bilgi
+                if (address.house_name) bina = address.house_name + (bina !== '—' ? ' / ' + bina : '');
+                document.getElementById('binaNoDegeri').innerHTML = bina;
+                // POSTA KODU
+                document.getElementById('postaKoduDegeri').innerHTML = address.postcode || '—';
+                // KOORDINAT ÖZET
+                document.getElementById('koordinatOzet').innerHTML = `${lat.toFixed(5)}°, ${lng.toFixed(5)}°`;
+
+                // Eğer adresin tamamını bir de yedek olarak bir yerde göstermek istersen:
+                console.log('Tam adres objesi:', address);
+            } catch (e) {
+                console.warn('Adres detay çözülemedi:', e);
+                // Hata durumunda mevcut değerleri koru veya uyarı göster
+                document.getElementById('ulkeDegeri').innerHTML = 'Bağlanamadı';
+                document.getElementById('ilDegeri').innerHTML = '—';
+                document.getElementById('ilceSemtDegeri').innerHTML = '—';
+                document.getElementById('mahalleDegeri').innerHTML = '—';
+                document.getElementById('caddeSokakDegeri').innerHTML = '—';
+                document.getElementById('binaNoDegeri').innerHTML = '—';
+                document.getElementById('postaKoduDegeri').innerHTML = '—';
+            }
+        }
+
+        // --- KONUM İZLEME (watchPosition) ---
+        function startWatching() {
+            if (!navigator.geolocation) {
+                document.getElementById('dogrulukYazi').innerText = 'Konum desteklenmiyor';
+                return;
+            }
+
+            function konumBasarili(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                const acc = position.coords.accuracy; // metre
+                const alt = position.coords.altitude ? position.coords.altitude.toFixed(1) : null;
+                const timestamp = position.timestamp;
+
+                // 1. Koordinatları yaz
+                document.getElementById('enlemDegeri').innerHTML = lat.toFixed(6);
+                document.getElementById('boylamDegeri').innerHTML = lng.toFixed(6);
+                // 2. Doğruluk rozeti
+                let accText = '';
+                if (acc < 10) accText = `🎯 Hassas ${acc.toFixed(1)} m`;
+                else if (acc < 30) accText = `✅ İyi ${acc.toFixed(1)} m`;
+                else if (acc < 80) accText = `⚠️ Orta ${acc.toFixed(1)} m`;
+                else accText = `📡 Zayıf ${acc.toFixed(0)} m`;
+                if (alt) accText += ` · İrtifa ${alt}m`;
+                document.getElementById('dogrulukYazi').innerHTML = accText;
+
+                // 3. Zaman
+                const date = new Date(timestamp);
+                document.getElementById('saatDegeri').innerHTML = date.toLocaleTimeString('tr-TR', { hour12: false });
+
+                // 4. Harita işaretçi ve doğruluk çemberi
+                marker.setLatLng([lat, lng]);
+                marker.openPopup();
+                accuracyCircle.setLatLng([lat, lng]);
+                accuracyCircle.setRadius(acc);
+
+                // 5. ilk konumda zoom yap
+                if (firstFix) {
+                    map.setView([lat, lng], 18);  // bina detayı
+                    firstFix = false;
+                }
+
+                // 6. ADRES DETAYLARINI ÇEK (MAHALLE, CADDE, SEMT, ŞEHİR, POSTA KODU VS)
+                updateAddressDetails(lat, lng);
+            }
+
+            function konumHata(error) {
+                let hataMsg = '';
+                if (error.code === 1) hataMsg = '❌ İzin reddedildi';
+                else if (error.code === 2) hataMsg = '📴 Sinyal yok';
+                else if (error.code === 3) hataMsg = '⏳ Zaman aşımı';
+                else hataMsg = '⚠️ Bilinmeyen hata';
+                document.getElementById('dogrulukYazi').innerHTML = hataMsg;
+            }
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 12000,
+                maximumAge: 0
+            };
+
+            watchId = navigator.geolocation.watchPosition(konumBasarili, konumHata, options);
+        }
+
+             // --- SAYFA YÜKLENİNCE ---
+        window.addEventListener('load', function() {
+            initMap();
+            startWatching();
+
+            // Sayfa kapanırken watch temizle
+            window.addEventListener('beforeunload', function() {
+                if (watchId) navigator.geolocation.clearWatch(watchId);
+            });
+        });
+
+    })();
+</script>
+
+<!-- Nominatim kullanımına uygun, hızlı, detaylı adres çözümleme -->
+<!-- Tüm adres parametreleri: ülke, il, ilçe, mahalle, cadde, bina no, posta kodu -->
+</body>
+</html>
